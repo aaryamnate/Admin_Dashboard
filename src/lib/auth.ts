@@ -13,6 +13,7 @@ export interface JWTPayload {
   name: string
   gymId?: string | null
   onboardingCompleted?: boolean
+  isEmailVerified?: boolean
   approvalStatus?: string
   status?: string
 }

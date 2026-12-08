@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import prisma from '@/lib/prisma'
+import { sendSubscriptionExpiryReminderEmail } from '@/lib/email'
 import { successResponse, errorResponse } from '@/lib/api-response'
 
 // GET /api/cron — Daily data reconciliation cron job
@@ -119,10 +120,52 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // 3. Reconcile Expired SaaS Gym Subscriptions & send expiry reminders
+    const expiredGymSubscriptions = await prisma.gym.updateMany({
+      where: {
+        subscriptionStatus: 'ACTIVE',
+        subscriptionExpiryDate: {
+          lt: new Date(),
+        },
+      },
+      data: {
+        subscriptionStatus: 'EXPIRED',
+      },
+    })
+
+    const expiringGyms = await prisma.gym.findMany({
+      where: {
+        subscriptionStatus: 'ACTIVE',
+        subscriptionExpiryDate: {
+          gte: new Date(),
+          lte: sevenDaysFromNow,
+        },
+      },
+      include: {
+        owner: { select: { name: true, email: true } },
+      },
+    })
+
+    let gymRemindersSent = 0
+    for (const g of expiringGyms) {
+      if (g.owner?.email && g.subscriptionExpiryDate) {
+        const res = await sendSubscriptionExpiryReminderEmail({
+          email: g.owner.email,
+          name: g.owner.name,
+          gymName: g.name,
+          planName: g.plan,
+          expiryDate: g.subscriptionExpiryDate,
+        })
+        if (res.sent) gymRemindersSent++
+      }
+    }
+
     return successResponse({
       success: true,
       reconciledExpiredCount: expiredMemberships.length,
+      reconciledExpiredGymsCount: expiredGymSubscriptions.count,
       reminderNotificationsSent: notificationsSent,
+      gymExpiryEmailsSent: gymRemindersSent,
       timestamp: new Date().toISOString(),
     }, 'Data reconciliation completed successfully')
   } catch (error) {

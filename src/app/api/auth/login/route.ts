@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     // 1. If an email has no registered account:
     // "No account found. Please create an account first."
-    if (!user || (user as any).isDeleted) {
+    if (!user || user.isDeleted) {
       return NextResponse.json(
         {
           success: false,
@@ -46,15 +46,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // 2. If an account exists but the email is not verified:
-    // Prevent access and offer to resend the verification email
+    // 2. Enforce email verification before allowing login
     if (!user.isEmailVerified) {
       return NextResponse.json(
         {
           success: false,
           code: 'EMAIL_NOT_VERIFIED',
           email: user.email,
-          message: 'Please verify your email address before continuing.',
+          message: 'Please verify your email address before signing in.',
         },
         { status: 403 }
       )
@@ -79,15 +78,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Determine target redirect destination
+    // Determine target redirect destination based on role & onboarding state
     let redirectUrl = '/dashboard'
-    const isOnboardingDone = Boolean((user as any).onboardingCompleted)
-    const approvalStatus = (user as any).approvalStatus || 'APPROVED'
+    const isOnboardingDone = Boolean(user.onboardingCompleted)
+    const approvalStatus = user.approvalStatus || 'APPROVED'
 
-    if (!isOnboardingDone) {
+    if (user.role === Role.ADMIN && !isOnboardingDone) {
       redirectUrl = '/onboarding'
     } else if (approvalStatus === 'PENDING') {
       redirectUrl = '/pending-approval'
+    } else if (user.role === Role.TRAINER) {
+      redirectUrl = '/dashboard'
+    } else if (user.role === Role.CLIENT) {
+      redirectUrl = '/dashboard'
     }
 
     const gymId = user.gymId || (user.ownedGyms && user.ownedGyms.length > 0 ? user.ownedGyms[0].id : null)
@@ -100,6 +103,7 @@ export async function POST(request: NextRequest) {
       name: user.name,
       gymId,
       onboardingCompleted: isOnboardingDone,
+      isEmailVerified: user.isEmailVerified,
       approvalStatus,
       status: user.status,
     })

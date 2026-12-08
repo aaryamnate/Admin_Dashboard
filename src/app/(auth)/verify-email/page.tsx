@@ -1,62 +1,63 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { useSearchParams } from 'next/navigation'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CheckCircle2, XCircle, Loader2, ArrowRight, RefreshCw, Mail } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/toast'
+import { Mail, AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react'
 
 function VerifyEmailContent() {
-  const router = useRouter()
   const searchParams = useSearchParams()
-  const token = searchParams.get('token')
-  const emailParam = searchParams.get('email') || ''
   const { toast } = useToast()
 
-  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying')
-  const [errorMessage, setErrorMessage] = useState('')
+  const status = searchParams.get('status') || ''
+  const initialEmail = searchParams.get('email') || ''
+
+  const [email, setEmail] = useState(initialEmail)
   const [isResending, setIsResending] = useState(false)
-  const [emailToResend, setEmailToResend] = useState(emailParam)
 
-  useEffect(() => {
-    if (!token) {
-      setStatus('error')
-      setErrorMessage('Missing verification token. Please verify using the complete link sent to your email.')
-      return
-    }
-
-    async function verify() {
-      try {
-        const res = await fetch('/api/auth/verify-email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, email: emailParam }),
-        })
-        const data = await res.json()
-
-        if (res.ok) {
-          setStatus('success')
-        } else {
-          setStatus('error')
-          setErrorMessage(data.message || 'Verification token is invalid or has expired.')
-        }
-      } catch (err) {
-        setStatus('error')
-        setErrorMessage('Failed to connect to verification server. Please try again.')
+  const getStatusBanner = () => {
+    if (status === 'expired') {
+      return {
+        title: 'Verification Link Expired',
+        description:
+          'This verification link has expired (links are valid for 24 hours). Request a fresh verification email below.',
       }
     }
+    if (status === 'invalid') {
+      return {
+        title: 'Invalid or Used Verification Link',
+        description:
+          'This verification link is invalid or has already been used. Enter your email below if you need a new verification link.',
+      }
+    }
+    if (status === 'error') {
+      return {
+        title: 'Verification Could Not Be Completed',
+        description:
+          'Something went wrong while verifying your email. Please request a new link below.',
+      }
+    }
+    return {
+      title: 'Email Verification Required',
+      description:
+        'Please check your inbox for the verification link, or enter your email address below to resend it.',
+    }
+  }
 
-    verify()
-  }, [token, emailParam])
+  const banner = getStatusBanner()
 
-  const handleResend = async () => {
-    if (!emailToResend) {
+  const handleResend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email.trim()) {
       toast({
         title: 'Email Required',
-        description: 'Please provide the email address used during registration.',
+        description: 'Please enter the email address you registered with.',
         variant: 'error',
       })
       return
@@ -67,27 +68,27 @@ function VerifyEmailContent() {
       const res = await fetch('/api/auth/resend-verification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailToResend }),
+        body: JSON.stringify({ email: email.trim() }),
       })
-      const data = await res.json()
+      const json = await res.json()
 
       if (res.ok) {
         toast({
-          title: 'Verification Link Sent',
-          description: data.message || 'Please check your email inbox for the new verification link.',
+          title: json.data?.alreadyVerified ? 'Already Verified' : 'Verification Email Sent',
+          description: json.message || 'Check your inbox for the new verification link.',
           variant: 'success',
         })
       } else {
         toast({
-          title: 'Resend Failed',
-          description: data.message || 'Could not send verification email.',
+          title: 'Unable to Send Email',
+          description: json.message || 'Please check your email and try again.',
           variant: 'error',
         })
       }
     } catch {
       toast({
-        title: 'Error',
-        description: 'Network error. Please try again.',
+        title: 'Network Error',
+        description: 'Could not reach the server. Please try again.',
         variant: 'error',
       })
     } finally {
@@ -96,105 +97,70 @@ function VerifyEmailContent() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-background relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-6 bg-background">
+      <Link href="/" className="flex items-center gap-3 mb-6">
+        <div className="relative h-10 w-10 rounded-xl overflow-hidden bg-[#20252b] border border-primary/30 shadow-md flex items-center justify-center">
+          <Image
+            src="/assets/vyayam-ai-logo.png"
+            alt="VYAYAM AI"
+            width={40}
+            height={40}
+            className="h-full w-full object-cover"
+            priority
+          />
+        </div>
+        <span className="font-display text-xl font-black text-foreground tracking-tight">
+          VYAYAM <span className="text-primary">AI</span>
+        </span>
+      </Link>
 
-      <div className="w-full max-w-md space-y-6 relative z-10">
-        <div className="flex justify-center mb-2">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="relative h-11 w-11 rounded-xl overflow-hidden bg-[#20252b] border border-primary/30 shadow-md flex items-center justify-center">
-              <Image
-                src="/assets/vyayam-ai-logo.png"
-                alt="VYAYAM AI"
-                width={44}
-                height={44}
-                className="h-full w-full object-cover"
-                priority
+      <Card className="w-full max-w-md border-border/60 bg-card/85 shadow-2xl">
+        <CardHeader className="text-center pb-3">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-3 text-amber-500">
+            {status === 'expired' || status === 'invalid' || status === 'error' ? (
+              <AlertTriangle className="h-7 w-7" />
+            ) : (
+              <Mail className="h-7 w-7 text-primary" />
+            )}
+          </div>
+          <CardTitle className="text-2xl font-black text-foreground">{banner.title}</CardTitle>
+          <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-1">
+            {banner.description}
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <form onSubmit={handleResend} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="resend-email">Registered Email Address</Label>
+              <Input
+                id="resend-email"
+                type="email"
+                placeholder="owner@yourgym.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
-            <span className="font-display text-2xl font-black text-foreground tracking-tight">
-              VYAYAM <span className="text-primary">AI</span>
-            </span>
+
+            <Button
+              type="submit"
+              className="w-full font-bold py-5"
+              isLoading={isResending}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Resend Verification Email
+            </Button>
+          </form>
+
+          <Link href="/login" className="block w-full">
+            <Button variant="ghost" className="w-full text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Sign In
+            </Button>
           </Link>
-        </div>
-
-        <Card className="glass-card border-border/60 shadow-2xl bg-card/80 backdrop-blur-xl">
-          <CardHeader className="text-center pb-4">
-            {status === 'verifying' && (
-              <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mb-3">
-                <Loader2 className="h-8 w-8 text-primary animate-spin" />
-              </div>
-            )}
-
-            {status === 'success' && (
-              <div className="mx-auto h-16 w-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-3 text-emerald-400">
-                <CheckCircle2 className="h-9 w-9" />
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="mx-auto h-16 w-16 rounded-full bg-destructive/15 border border-destructive/30 flex items-center justify-center mb-3 text-destructive">
-                <XCircle className="h-9 w-9" />
-              </div>
-            )}
-
-            <CardTitle className="text-2xl font-black text-foreground">
-              {status === 'verifying' && 'Verifying Your Email...'}
-              {status === 'success' && 'Email Verified Successfully!'}
-              {status === 'error' && 'Verification Unsuccessful'}
-            </CardTitle>
-
-            <CardDescription className="text-sm text-muted-foreground mt-1">
-              {status === 'verifying' && 'Confirming your gym owner credentials with the security server...'}
-              {status === 'success' && 'Your email address has been verified. You can now log in to configure your gym.'}
-              {status === 'error' && errorMessage}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-4 pt-2">
-            {status === 'success' && (
-              <div className="space-y-3">
-                <Link href="/login" className="block w-full">
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-6 text-base shadow-md shadow-primary/25">
-                    Proceed to Login
-                    <ArrowRight className="h-4 w-4 ml-2" />
-                  </Button>
-                </Link>
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive">
-                  {errorMessage}
-                </div>
-
-                {emailParam && (
-                  <Button
-                    onClick={handleResend}
-                    isLoading={isResending}
-                    variant="outline"
-                    className="w-full border-border/80 hover:bg-card py-5"
-                  >
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Resend Verification Email to {emailParam}
-                  </Button>
-                )}
-
-                <div className="flex items-center justify-between pt-2 text-xs">
-                  <Link href="/login" className="text-primary font-semibold hover:underline">
-                    Back to Sign In
-                  </Link>
-                  <Link href="/signup" className="text-muted-foreground hover:text-foreground">
-                    Create New Account
-                  </Link>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
@@ -203,8 +169,8 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-background">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
       }
     >

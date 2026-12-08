@@ -84,7 +84,7 @@ export function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/signup" className="hover:text-foreground hover:text-primary transition-colors">
+                <Link href="/onboarding" className="hover:text-foreground hover:text-primary transition-colors">
                   Register Gym Account
                 </Link>
               </li>

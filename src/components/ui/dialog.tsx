@@ -108,7 +108,7 @@ function DialogContent({
       {/* Centered Dialog Content */}
       <div
         className={cn(
-          'relative z-10 w-full max-w-lg my-auto rounded-xl border border-border bg-card p-6 shadow-2xl animate-fade-in focus:outline-none',
+          'relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto my-auto rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xl animate-fade-in focus:outline-none',
           className
         )}
       >

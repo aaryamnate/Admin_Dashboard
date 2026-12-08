@@ -39,6 +39,9 @@ async function main() {
   console.log('🌱 Seeding database...\n')
 
   // ---- Clean existing data ----
+  await prisma.contactInquiry.deleteMany()
+  await prisma.testimonial.deleteMany()
+  await prisma.subscriptionPlan.deleteMany()
   await prisma.notificationRecipient.deleteMany()
   await prisma.notification.deleteMany()
   await prisma.dailyNutrition.deleteMany()
@@ -64,6 +67,8 @@ async function main() {
       status: UserStatus.ACTIVE,
       approvalStatus: 'APPROVED',
       onboardingCompleted: true,
+      isEmailVerified: true,
+      emailVerifiedAt: new Date(),
     },
   })
   console.log(`✅ Admin created: ${admin.email}`)
@@ -110,6 +115,8 @@ async function main() {
         gymId: defaultGym.id,
         approvalStatus: 'APPROVED',
         onboardingCompleted: true,
+        isEmailVerified: true,
+        emailVerifiedAt: new Date(),
       },
     })
     trainers.push(trainer)
@@ -141,6 +148,8 @@ async function main() {
         gymId: defaultGym.id,
         approvalStatus: 'APPROVED',
         onboardingCompleted: true,
+        isEmailVerified: true,
+        emailVerifiedAt: new Date(),
         dateOfBirth: new Date(1990 + Math.floor(Math.random() * 10), Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1),
         address: 'Mumbai, Maharashtra, India',
       },
@@ -236,6 +245,36 @@ async function main() {
     }
   }
   console.log(`✅ ${clients.length * 2} nutrition logs created`)
+
+  // ---- Landing Page: Subscription Plans & Testimonials ----
+  const { DEFAULT_SUBSCRIPTION_PLANS, DEFAULT_TESTIMONIALS } = await import('../src/lib/landing-data')
+  for (const plan of DEFAULT_SUBSCRIPTION_PLANS) {
+    await prisma.subscriptionPlan.create({
+      data: {
+        code: plan.code,
+        name: plan.name,
+        tagline: plan.tagline,
+        monthlyPrice: plan.monthlyPrice,
+        annualPrice: plan.annualPrice,
+        popular: plan.popular,
+        featuresJson: JSON.stringify(plan.features),
+        sortOrder: plan.sortOrder,
+        isActive: true,
+      },
+    })
+  }
+  await prisma.testimonial.createMany({
+    data: DEFAULT_TESTIMONIALS.map((t) => ({
+      quote: t.quote,
+      author: t.author,
+      title: t.title,
+      gym: t.gym,
+      rating: t.rating,
+      isFeatured: true,
+      sortOrder: t.sortOrder,
+    })),
+  })
+  console.log('✅ Landing page subscription plans & testimonials seeded')
 
   console.log('\n🎉 Seeding complete!\n')
   console.log('Login credentials:')

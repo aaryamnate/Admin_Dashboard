@@ -69,6 +69,7 @@ export const NAV_ITEMS = [
   {
     section: 'SYSTEM',
     items: [
+      { label: 'Subscription', href: '/subscription', icon: 'CreditCard' },
       { label: 'Settings', href: '/settings', icon: 'Settings' },
     ],
   },

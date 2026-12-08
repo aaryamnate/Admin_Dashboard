@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema, type LoginInput } from '@/lib/validators/auth'
@@ -11,12 +11,22 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dumbbell, Eye, EyeOff, Sparkles, Activity, ArrowRight, ShieldCheck, Mail, RefreshCw, AlertCircle } from 'lucide-react'
+import {
+  Eye,
+  EyeOff,
+  Sparkles,
+  Activity,
+  RefreshCw,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
 
-export default function LoginPage() {
-  const router = useRouter()
+function LoginForm() {
+  const searchParams = useSearchParams()
+  const verifiedParam = searchParams.get('verified')
   const { toast } = useToast()
+
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isResending, setIsResending] = useState(false)
@@ -51,23 +61,23 @@ export default function LoginPage() {
 
       if (!res.ok) {
         if (result.redirectUrl) {
-          window.location.href = result.redirectUrl
+          window.location.assign(result.redirectUrl)
           return
         }
 
-        // If email is unverified, show dedicated banner and offer resend
         if (result.code === 'EMAIL_NOT_VERIFIED') {
-          setUnverifiedEmail(data.email)
-          setUnverifiedNotice(result.message || 'Please verify your email address before continuing.')
+          setUnverifiedEmail(result.email || data.email)
+          setUnverifiedNotice(
+            result.message || 'Please verify your email address before signing in.'
+          )
           toast({
             title: 'Email Verification Required',
-            description: result.message || 'Please verify your email address before continuing.',
+            description: result.message || 'Please verify your email address before signing in.',
             variant: 'error',
           })
           return
         }
 
-        // Exact message displayed from backend: e.g. "No account found. Please create an account first." or "Invalid password..."
         toast({
           title: 'Sign In Failed',
           description: result.message || 'Invalid credentials',
@@ -76,11 +86,19 @@ export default function LoginPage() {
         return
       }
 
-      toast({ title: 'Welcome back!', description: 'Redirecting to your dashboard...', variant: 'success' })
+      toast({
+        title: 'Welcome back!',
+        description: 'Redirecting to your dashboard...',
+        variant: 'success',
+      })
       const targetUrl = result.data?.redirectUrl || '/dashboard'
-      window.location.href = targetUrl
+      window.location.assign(targetUrl)
     } catch {
-      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'error' })
+      toast({
+        title: 'Error',
+        description: 'Something went wrong. Please try again.',
+        variant: 'error',
+      })
     } finally {
       setIsLoading(false)
     }
@@ -101,8 +119,9 @@ export default function LoginPage() {
 
       if (res.ok) {
         toast({
-          title: 'Verification Link Sent',
-          description: 'A new verification link has been sent to your email.',
+          title: result.data?.alreadyVerified ? 'Already Verified' : 'Verification Link Sent',
+          description:
+            result.message || 'A new verification link has been sent to your email.',
           variant: 'success',
         })
       } else {
@@ -124,14 +143,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row w-full h-screen overflow-hidden bg-background">
-      {/* Left Section: Visual / Pattern */}
+    <div className="flex flex-col md:flex-row w-full min-h-screen md:h-screen md:overflow-hidden bg-background">
+      {/* Left Section */}
       <div className="relative hidden md:flex md:w-1/2 bg-gradient-to-tr from-primary to-accent overflow-hidden flex-col justify-between p-12">
-        {/* Background Decorative Circles */}
         <div className="absolute top-0 right-0 -mr-24 -mt-24 w-96 h-96 rounded-full bg-white/10 blur-3xl" />
         <div className="absolute bottom-0 left-0 -ml-24 -mb-24 w-96 h-96 rounded-full bg-secondary/20 blur-3xl" />
 
-        {/* Branding */}
         <div className="relative z-10">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="relative h-10 w-10 rounded-xl overflow-hidden border border-primary/30 bg-[#20252b] flex items-center justify-center">
@@ -143,11 +160,12 @@ export default function LoginPage() {
                 className="h-full w-full object-cover"
               />
             </div>
-            <span className="font-display text-xl font-black text-white tracking-tight">VYAYAM AI</span>
+            <span className="font-display text-xl font-black text-white tracking-tight">
+              VYAYAM AI
+            </span>
           </Link>
         </div>
 
-        {/* Graphic Mockup Area */}
         <div className="relative z-10 flex-grow flex items-center justify-center p-6">
           <div className="w-full max-w-sm bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl space-y-5">
             <div className="flex justify-between items-center">
@@ -193,16 +211,14 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Footer Text */}
         <div className="relative z-10 text-white/70 text-xs">
           <p>© {new Date().getFullYear()} VYAYAM AI. Executive Fitness & SaaS Intelligence.</p>
         </div>
       </div>
 
       {/* Right Section: Form */}
-      <div className="w-full md:w-1/2 h-full flex items-center justify-center p-8 bg-background">
+      <div className="w-full md:w-1/2 min-h-screen md:min-h-0 md:h-full flex items-center justify-center p-5 sm:p-8 bg-background">
         <div className="w-full max-w-md space-y-8 flex flex-col items-center">
-          {/* Logo on mobile */}
           <Link href="/" className="md:hidden flex items-center gap-3 mb-4">
             <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-[#20252b] border border-primary/30 shadow-sm flex items-center justify-center">
               <Image
@@ -221,12 +237,25 @@ export default function LoginPage() {
 
           <Card className="w-full glass-card border-border/50 shadow-2xl bg-card/70 backdrop-blur-xl">
             <CardHeader className="text-center pb-4">
-              <CardTitle className="text-2xl font-black text-foreground">Sign In to Gym Portal</CardTitle>
+              <CardTitle className="text-2xl font-black text-foreground">
+                Sign In to Gym Portal
+              </CardTitle>
               <CardDescription className="text-xs sm:text-sm text-muted-foreground">
                 Enter your credentials to access your gym operations dashboard
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {(verifiedParam === '1' || verifiedParam === 'already') && (
+                <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5 text-emerald-500 text-xs font-semibold">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>
+                    {verifiedParam === 'already'
+                      ? 'Your email is already verified. Sign in to access your portal.'
+                      : 'Email verified successfully! Sign in to continue setting up your gym.'}
+                  </span>
+                </div>
+              )}
+
               {unverifiedNotice && (
                 <div className="mb-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-2">
                   <div className="flex items-start gap-2 text-amber-500 text-xs font-semibold">
@@ -295,14 +324,21 @@ export default function LoginPage() {
                 </Button>
 
                 <div className="pt-2 text-center text-xs text-muted-foreground">
-                  Don't have a gym account?{' '}
-                  <Link href="/signup" className="text-primary font-bold hover:underline">
+                  Don&apos;t have a gym account?{' '}
+                  <Link href="/onboarding" className="text-primary font-bold hover:underline">
                     Create an Account
                   </Link>
                 </div>
 
                 <div className="pt-3 border-t border-border/40 text-center text-[11px] text-muted-foreground">
-                  Default Demo Access: <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">admin@gymadmin.com</code> / <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">Admin@123</code>
+                  Default Demo Access:{' '}
+                  <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">
+                    admin@gymadmin.com
+                  </code>{' '}
+                  /{' '}
+                  <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">
+                    Admin@123
+                  </code>
                 </div>
               </form>
             </CardContent>
@@ -310,5 +346,19 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   )
 }

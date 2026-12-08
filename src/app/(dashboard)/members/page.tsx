@@ -346,7 +346,7 @@ export default function MembersPage() {
 
       {/* Pagination */}
       {!isLoading && totalPages > 1 && (
-        <div className="flex items-center justify-between px-6 py-4 border border-border/40 bg-card/40 backdrop-blur-md rounded-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 border border-border/40 bg-card/40 backdrop-blur-md rounded-xl">
           <span className="text-xs text-muted-foreground">
             Showing {Math.min((page - 1) * pageSize + 1, total)} to {Math.min(page * pageSize, total)} of {total} members
           </span>
@@ -364,7 +364,7 @@ export default function MembersPage() {
       {/* Floating Action Button */}
       <button
         onClick={() => setIsAddOpen(true)}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-primary/25 flex items-center justify-center hover:scale-105 active:scale-95 transition-all z-40 cursor-pointer border-none"
+        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-primary/25 flex items-center justify-center hover:scale-105 active:scale-95 transition-all z-40 cursor-pointer border-none"
         title="Add New Member"
       >
         <UserPlus className="h-6 w-6" />

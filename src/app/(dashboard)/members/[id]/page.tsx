@@ -205,7 +205,7 @@ export default function MemberDetailsPage() {
         {/* Detail Tabs */}
         <div className="lg:col-span-2 space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 bg-muted/50 p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto bg-muted/50 p-1 rounded-xl gap-1">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="metrics">Health Metrics</TabsTrigger>
               <TabsTrigger value="nutrition">Nutrition Logs</TabsTrigger>

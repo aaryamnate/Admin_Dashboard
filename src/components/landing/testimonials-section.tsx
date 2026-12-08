@@ -3,35 +3,13 @@
 import React from 'react'
 import { Star, Quote } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
+import type { LandingTestimonialDTO } from '@/lib/landing-data'
 
-const testimonials = [
-  {
-    quote:
-      'VYAYAM AI revolutionized how we manage our personal trainers and gym members. The smart allocation engine eliminated manual scheduling friction and keeps our entire team aligned.',
-    author: 'Vikramaditya Rathore',
-    title: 'Founder & Head Coach',
-    gym: 'Apex Strength & Conditioning, Mumbai',
-    rating: 5,
-  },
-  {
-    quote:
-      'The member health telemetry and automated food vision give us a huge competitive edge. Our members love seeing their biometrics improve, and our coaches deliver far more personalized guidance.',
-    author: 'Sunaina Mehta',
-    title: 'Operations Director',
-    gym: 'Pulse Elite Fitness, Bengaluru',
-    rating: 5,
-  },
-  {
-    quote:
-      'Managing multiple gym branches has never been smoother. Having isolated branch databases with an executive overview under one master VYAYAM AI login made scaling straightforward.',
-    author: 'Kabeer Deshmukh',
-    title: 'Managing Partner',
-    gym: 'Ironclad Fitness Group, Pune',
-    rating: 5,
-  },
-]
+interface TestimonialsSectionProps {
+  testimonials: LandingTestimonialDTO[]
+}
 
-export function TestimonialsSection() {
+export function TestimonialsSection({ testimonials }: TestimonialsSectionProps) {
   return (
     <section className="py-24 relative bg-muted/20 border-y border-border/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -48,14 +26,14 @@ export function TestimonialsSection() {
         </div>
 
         <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
-          {testimonials.map((t, idx) => (
+          {testimonials.map((t) => (
             <div
-              key={idx}
+              key={t.id}
               className="rounded-2xl border border-border/70 bg-card/80 backdrop-blur-xl p-8 shadow-lg flex flex-col justify-between space-y-6 hover:border-primary/40 transition-colors"
             >
               <div className="space-y-4">
                 <div className="flex items-center gap-1 text-primary">
-                  {[...Array(t.rating)].map((_, rIdx) => (
+                  {[...Array(Math.min(5, Math.max(1, t.rating)))].map((_, rIdx) => (
                     <Star key={rIdx} className="h-4 w-4 fill-primary text-primary" />
                   ))}
                 </div>
@@ -63,7 +41,7 @@ export function TestimonialsSection() {
                 <Quote className="h-8 w-8 text-primary/30" />
 
                 <p className="text-sm text-foreground leading-relaxed italic">
-                  "{t.quote}"
+                  &ldquo;{t.quote}&rdquo;
                 </p>
               </div>
 

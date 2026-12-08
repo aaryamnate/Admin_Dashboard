@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { NAV_ITEMS } from '@/lib/constants'
 import {
   LayoutDashboard,
+  Building2,
   Users,
   CreditCard,
   Dumbbell,
@@ -30,6 +31,7 @@ import { useSettings } from '@/hooks/use-settings'
 // Map icon names from constants to Lucide components
 const iconMap: Record<string, LucideIcon> = {
   LayoutDashboard,
+  Building2,
   Users,
   CreditCard,
   Dumbbell,

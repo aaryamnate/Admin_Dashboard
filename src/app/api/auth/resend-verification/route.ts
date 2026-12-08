@@ -1,61 +1,122 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
+import { z } from 'zod'
 import prisma from '@/lib/prisma'
-import { errorResponse, successResponse } from '@/lib/api-response'
 import { generateVerificationToken, sendVerificationEmail } from '@/lib/email'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { errorResponse, successResponse } from '@/lib/api-response'
 
+const resendSchema = z.object({
+  email: z.string().min(1, 'Email is required').email('Please enter a valid email address'),
+})
+
+const COOLDOWN_MS = 60 * 1000 // 60 seconds between verification emails per account
+
+// POST /api/auth/resend-verification — Rate-limited resend verification endpoint
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}))
-    const { email } = body
+    const clientIp = getClientIp(request.headers)
+    const ipLimit = checkRateLimit({
+      key: `resend-ip:${clientIp}`,
+      maxRequests: 5,
+      windowMs: 15 * 60 * 1000,
+    })
 
-    if (!email || typeof email !== 'string') {
-      return errorResponse('Email address is required', 400)
+    if (!ipLimit.allowed) {
+      return errorResponse(
+        `Too many verification requests. Please wait ${ipLimit.retryAfterSeconds} seconds and try again.`,
+        429
+      )
     }
 
-    const normalizedEmail = email.toLowerCase().trim()
+    const body = await request.json()
+    const parsed = resendSchema.safeParse(body)
+    if (!parsed.success) {
+      return errorResponse(
+        parsed.error.issues[0]?.message || 'Please enter a valid email address.',
+        422
+      )
+    }
 
-    // Find user
+    const normalizedEmail = parsed.data.email.toLowerCase().trim()
+
+    const emailLimit = checkRateLimit({
+      key: `resend-email:${normalizedEmail}`,
+      maxRequests: 3,
+      windowMs: 15 * 60 * 1000,
+    })
+
+    if (!emailLimit.allowed) {
+      return errorResponse(
+        `Too many emails sent to this address. Please try again in ${emailLimit.retryAfterSeconds} seconds.`,
+        429
+      )
+    }
+
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     })
 
-    if (!user) {
-      // Per instructions: "If an email has no registered account, display: 'No account found. Please create an account first.'"
-      return errorResponse('No account found. Please create an account first.', 404)
+    if (!user || user.isDeleted) {
+      return errorResponse('No account found with this email address.', 404)
     }
 
     if (user.isEmailVerified) {
-      return errorResponse('This email is already verified. Please proceed to sign in.', 400)
+      return successResponse(
+        { alreadyVerified: true },
+        'Your email is already verified. You can sign in now.'
+      )
     }
 
-    // Generate new token & 24h expiration
-    const verificationToken = generateVerificationToken()
+    // Enforce per-user cooldown stored in DB to prevent duplicate sends across instances
+    if (user.lastVerificationEmailSentAt) {
+      const elapsed = Date.now() - user.lastVerificationEmailSentAt.getTime()
+      if (elapsed < COOLDOWN_MS) {
+        const waitSec = Math.ceil((COOLDOWN_MS - elapsed) / 1000)
+        return errorResponse(
+          `Please wait ${waitSec} seconds before requesting another verification email.`,
+          429
+        )
+      }
+    }
+
+    const { rawToken, tokenHash } = generateVerificationToken()
     const verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000)
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        verificationToken,
+        verificationTokenHash: tokenHash,
         verificationTokenExpires,
       },
     })
 
     const emailResult = await sendVerificationEmail({
-      email: user.email,
+      email: normalizedEmail,
       name: user.name,
-      token: verificationToken,
+      rawToken,
+      expiresHours: 24,
+    })
+
+    if (!emailResult.sent) {
+      return errorResponse(
+        emailResult.error || 'Failed to send verification email. Please try again.',
+        emailResult.statusCode || 502
+      )
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        lastVerificationEmailSentAt: new Date(),
+      },
     })
 
     return successResponse(
-      {
-        email: user.email,
-        provider: emailResult.provider,
-        devVerificationUrl: emailResult.provider === 'console-dev' ? emailResult.verificationUrl : undefined,
-      },
-      'Verification email sent successfully! Please check your inbox.'
+      { sent: true, email: normalizedEmail },
+      'A fresh verification link has been sent to your email address.'
     )
   } catch (error) {
-    console.error('Resend verification error:', error)
-    return errorResponse('Failed to resend verification email', 500)
+    console.error('POST /api/auth/resend-verification error:', error)
+    return errorResponse('Failed to resend verification email. Please try again.', 500)
   }
 }

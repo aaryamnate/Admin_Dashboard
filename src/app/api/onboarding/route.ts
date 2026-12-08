@@ -46,6 +46,7 @@ export async function GET() {
             state: gym.state,
             pincode: gym.pincode,
             plan: gym.plan,
+            estimatedMembers: gym.estimatedMembers,
             logoUrl: gym.logoUrl,
           }
         : null,
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
           state: data.state || '',
           pincode: data.pincode || '',
           plan: data.plan || 'PRO',
+          estimatedMembers: data.estimatedMembers || null,
           logoUrl: data.logoUrl || null,
         },
       })
@@ -115,6 +117,7 @@ export async function POST(request: NextRequest) {
           state: data.state || '',
           pincode: data.pincode || '',
           plan: data.plan || 'PRO',
+          estimatedMembers: data.estimatedMembers || null,
           logoUrl: data.logoUrl || null,
           status: 'ACTIVE',
         },

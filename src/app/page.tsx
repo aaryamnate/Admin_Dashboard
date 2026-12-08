@@ -1,5 +1,3 @@
-'use client'
-
 import React from 'react'
 import { FuturisticBackground } from '@/components/shared/futuristic-background'
 import { LandingNavbar } from '@/components/landing/landing-navbar'
@@ -11,8 +9,13 @@ import { PricingSection } from '@/components/landing/pricing-section'
 import { TestimonialsSection } from '@/components/landing/testimonials-section'
 import { ContactSection } from '@/components/landing/contact-section'
 import { LandingFooter } from '@/components/landing/landing-footer'
+import { getLandingPageData } from '@/lib/landing-data'
 
-export default function LandingPage() {
+export const dynamic = 'force-dynamic'
+
+export default async function LandingPage() {
+  const { plans, testimonials, stats, contactInfo } = await getLandingPageData()
+
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary/30 selection:text-foreground">
       {/* Dynamic Animated Ambient Background Canvas */}
@@ -23,13 +26,13 @@ export default function LandingPage() {
         <LandingNavbar />
 
         <main className="flex-grow">
-          <HeroSection />
+          <HeroSection stats={stats} />
           <FeaturesSection />
           <HowItWorksSection />
           <AboutSection />
-          <PricingSection />
-          <TestimonialsSection />
-          <ContactSection />
+          <PricingSection plans={plans} />
+          <TestimonialsSection testimonials={testimonials} />
+          <ContactSection contactInfo={contactInfo} />
         </main>
 
         <LandingFooter />

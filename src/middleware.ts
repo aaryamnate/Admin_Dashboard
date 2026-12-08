@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   '/',
   '/login',
   '/signup',
+  '/onboarding',
   '/verify-email',
   '/pending-approval',
   '/access-denied',
@@ -15,7 +16,10 @@ const PUBLIC_PATHS = [
   '/api/auth/resend-verification',
   '/api/auth/logout',
   '/api/contact',
+  '/api/payments/webhook',
 ]
+
+const PUBLIC_PREFIXES = ['/api/onboarding/']
 
 const STATIC_PREFIXES = ['/_next', '/favicon.ico', '/images', '/icons', '/assets', '/uploads']
 
@@ -37,8 +41,11 @@ export async function middleware(request: NextRequest) {
 
   // If no token:
   if (!token) {
-    // If public path, allow access
-    if (PUBLIC_PATHS.some((path) => pathname === path)) {
+    // If public path or public prefix, allow access
+    if (
+      PUBLIC_PATHS.some((path) => pathname === path) ||
+      PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+    ) {
       return NextResponse.next()
     }
 
@@ -61,12 +68,35 @@ export async function middleware(request: NextRequest) {
     const { payload } = await jwtVerify(token, getSecretKey())
 
     const onboardingCompleted = payload.onboardingCompleted
+    const isEmailVerified = payload.isEmailVerified !== false
     const approvalStatus = payload.approvalStatus as string | undefined
     const userStatus = payload.status as string | undefined
+    const userRole = payload.role as string | undefined
+
+    // Block unverified sessions from protected pages & APIs
+    if (
+      !isEmailVerified &&
+      pathname !== '/verify-email' &&
+      !pathname.startsWith('/api/auth/verify-email') &&
+      !pathname.startsWith('/api/auth/resend-verification') &&
+      !pathname.startsWith('/api/auth/logout') &&
+      pathname !== '/'
+    ) {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json(
+          { success: false, message: 'Email verification required', redirectUrl: '/verify-email' },
+          { status: 403 }
+        )
+      }
+      return NextResponse.redirect(new URL('/verify-email', request.url))
+    }
 
     // If logged-in user visits /login or /signup, redirect them appropriately
     if (pathname === '/login' || pathname === '/signup') {
-      if (!onboardingCompleted) {
+      if (!isEmailVerified) {
+        return NextResponse.redirect(new URL('/verify-email', request.url))
+      }
+      if (userRole === 'ADMIN' && !onboardingCompleted) {
         return NextResponse.redirect(new URL('/onboarding', request.url))
       }
       if (approvalStatus === 'PENDING') {
@@ -75,8 +105,9 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
-    // If onboarding is incomplete, enforce onboarding page (except for onboarding API & logout)
+    // If onboarding is incomplete for ADMIN, enforce onboarding page (except for onboarding API & logout)
     if (
+      userRole === 'ADMIN' &&
       !onboardingCompleted &&
       pathname !== '/onboarding' &&
       !pathname.startsWith('/api/onboarding') &&

@@ -29,6 +29,8 @@ import {
   BarChart3,
   Globe,
   Building2,
+  Menu,
+  X,
 } from 'lucide-react'
 
 export function TopNavbar() {
@@ -47,6 +49,7 @@ export function TopNavbar() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [trackingOpen, setTrackingOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   
   const profileRef = useRef<HTMLDivElement>(null)
   const trackingRef = useRef<HTMLDivElement>(null)
@@ -77,6 +80,7 @@ export function TopNavbar() {
     setProfileOpen(false)
     setTrackingOpen(false)
     setSearchOpen(false)
+    setMobileDrawerOpen(false)
   }, [pathname])
 
   const handleLogout = async () => {
@@ -98,6 +102,7 @@ export function TopNavbar() {
   // Navigation Items
   const navItems = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Subscription', href: '/subscription', icon: CreditCard },
     { label: 'Members', href: '/members', icon: Users },
     { label: 'Memberships', href: '/memberships', icon: CreditCard },
     { label: 'Trainers', href: '/trainers', icon: Dumbbell },
@@ -141,7 +146,18 @@ export function TopNavbar() {
         </Link>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          {/* Mobile Full Menu Toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-full"
+            onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileDrawerOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
+          </Button>
+
           {/* Search Trigger */}
           <div ref={searchRef} className="relative">
             <Button
@@ -153,7 +169,7 @@ export function TopNavbar() {
               <Search className="h-[18px] w-[18px]" />
             </Button>
             {searchOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-border bg-card p-2 shadow-xl animate-slide-down">
+              <div className="absolute right-0 mt-2 w-[calc(100vw-3rem)] max-w-xs sm:w-72 rounded-xl border border-border bg-card p-2 shadow-xl animate-slide-down z-50">
                 <input
                   type="text"
                   placeholder="Quick search..."
@@ -219,6 +235,12 @@ export function TopNavbar() {
                     <span>Company Landing Page</span>
                   </div>
                 </Link>
+                <Link href="/subscription" onClick={() => setProfileOpen(false)}>
+                  <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted/50 cursor-pointer">
+                    <CreditCard className="h-4 w-4 text-primary" />
+                    <span>Subscription & Billing</span>
+                  </div>
+                </Link>
                 <Link href="/settings" onClick={() => setProfileOpen(false)}>
                   <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted/50 cursor-pointer">
                     <Settings className="h-4 w-4" />
@@ -240,6 +262,38 @@ export function TopNavbar() {
           </div>
         </div>
       </header>
+
+      {/* Mobile Full Navigation Drawer */}
+      {mobileDrawerOpen && (
+        <div className="md:hidden border-t border-border/40 px-4 py-3 space-y-1 bg-card/95 backdrop-blur-xl rounded-b-2xl max-h-[65vh] overflow-y-auto animate-slide-down">
+          {[
+            ...navItems,
+            ...trackingItems,
+            { label: 'Notifications', href: '/notifications', icon: Bell },
+            { label: 'Reports', href: '/reports', icon: BarChart3 },
+            { label: 'Settings', href: '/settings', icon: Settings },
+          ].map((item) => {
+            const Icon = item.icon
+            const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileDrawerOpen(false)}
+                className={cn(
+                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary/15 text-primary font-semibold'
+                    : 'text-foreground hover:bg-muted/50'
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+        </div>
+      )}
 
       {/* Lower Navigation Tabs Row */}
       <nav className="hidden md:flex items-center px-4 md:px-8 overflow-x-auto md:overflow-visible scrollbar-none h-12">
@@ -365,13 +419,13 @@ export function TopNavbar() {
       </nav>
 
       {/* Bottom Navigation Bar for Mobile */}
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden flex justify-around items-center h-20 px-2 pb-4 bg-card/90 backdrop-blur-xl border-t border-border/40 shadow-2xl rounded-t-2xl z-50">
+      <nav className="fixed bottom-0 left-0 right-0 md:hidden flex justify-around items-center h-16 px-1 sm:px-2 bg-card/95 backdrop-blur-xl border-t border-border/40 shadow-2xl rounded-t-2xl z-50">
         {[
           { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
           { label: 'Members', href: '/members', icon: Users },
           { label: 'Trainers', href: '/trainers', icon: Dumbbell },
           { label: 'Analytics', href: '/health-metrics', icon: HeartPulse },
-          { label: 'Settings', href: '/settings', icon: Settings },
+          { label: 'Billing', href: '/subscription', icon: CreditCard },
         ].map((item) => {
           const SubIcon = item.icon
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
@@ -380,14 +434,14 @@ export function TopNavbar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 px-4 py-1.5 transition-all active:scale-95 rounded-full",
+                "flex flex-col items-center justify-center gap-0.5 px-2 sm:px-3 py-1.5 transition-all active:scale-95 rounded-xl min-w-0",
                 isActive
                   ? "bg-primary/10 text-primary font-bold"
-                  : "text-muted-foreground opacity-70 hover:opacity-100"
+                  : "text-muted-foreground opacity-80 hover:opacity-100"
               )}
             >
-              <SubIcon className="h-5 w-5" />
-              <span className="text-[10px] font-semibold tracking-wide">{item.label}</span>
+              <SubIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span className="text-[10px] font-semibold tracking-tight truncate">{item.label}</span>
             </Link>
           )
         })}

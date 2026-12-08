@@ -70,21 +70,22 @@ export default function DashboardPage() {
     { name: 'Aug', value: 45000 },
   ]
 
+  const activeGym = (sessionUser as any)?.activeGym
   const activeGymName =
     gymSettings?.gymName ||
-    (sessionUser as any)?.activeGym?.name ||
+    activeGym?.name ||
     'VYAYAM AI Elite Performance Club'
 
   return (
     <div className="space-y-8 animate-fade-in relative pb-10">
       
       {/* Immersive Welcome Header */}
-      <div className="relative rounded-2xl overflow-hidden p-6 md:p-8 bg-gradient-to-r from-primary/10 via-accent/5 to-transparent border border-border/30 backdrop-blur-sm shadow-xl">
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 border border-primary/20 rounded-full text-[10px] font-bold tracking-wider text-primary uppercase animate-pulse">
+      <div className="relative rounded-2xl overflow-hidden p-5 sm:p-6 md:p-8 bg-gradient-to-r from-primary/10 via-accent/5 to-transparent border border-border/30 backdrop-blur-sm shadow-xl">
+        <div className="inline-flex sm:absolute sm:top-3 sm:right-3 mb-3 sm:mb-0 items-center gap-1.5 px-2.5 py-1 bg-primary/10 border border-primary/20 rounded-full text-[10px] font-bold tracking-wider text-primary uppercase animate-pulse">
           <Zap className="h-3 w-3" />
           <span>Active Command Mode</span>
         </div>
-        <div className="max-w-xl space-y-2">
+        <div className="max-w-2xl space-y-2">
           <h2 className="text-2xl md:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
             <span>{activeGymName}</span>
             <Sparkles className="h-5 w-5 text-amber-400 animate-spin" style={{ animationDuration: '4s' }} />
@@ -92,6 +93,20 @@ export default function DashboardPage() {
           <p className="text-sm text-muted-foreground leading-relaxed">
             Welcome back, <strong className="text-foreground">{sessionUser?.name || 'Aarya Nate'}</strong>. Live telemetry, trainer allocations, membership renewals, and AI recommendations are active.
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-2">
+            <Badge variant={activeGym?.subscriptionStatus === 'ACTIVE' ? 'success' : 'warning'}>
+              Plan: {activeGym?.plan || 'PRO'} · {activeGym?.subscriptionStatus || 'INACTIVE'}
+            </Badge>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => router.push('/subscription')}
+              className="h-7 text-xs"
+            >
+              <CreditCard className="h-3.5 w-3.5 mr-1.5" />
+              Manage Subscription
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -167,7 +182,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Action Buttons */}
-      <div className="flex gap-4 items-center">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center">
         <Button onClick={() => router.push('/members')} className="bg-primary hover:bg-primary/95 text-primary-foreground shadow-md shadow-primary/10 rounded-xl px-5 h-11 border-none cursor-pointer">
           <UserPlus className="h-4 w-4 mr-2" /> Add Member
         </Button>
